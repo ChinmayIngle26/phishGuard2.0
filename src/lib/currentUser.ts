@@ -6,8 +6,13 @@ export async function getCurrentUser() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.email) return null;
 
-  return prisma.user.findUnique({
-    where: { email: session.user.email },
-  });
+  try {
+    return await prisma.user.findUnique({
+      where: { email: session.user.email },
+    });
+  } catch (err) {
+    console.warn("DB unavailable when fetching current user, returning null", err);
+    return null;
+  }
 }
 

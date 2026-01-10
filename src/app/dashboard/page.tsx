@@ -9,11 +9,16 @@ export default async function DashboardPage() {
     redirect("/auth/signin");
   }
 
-  const scans = await prisma.scan.findMany({
-    where: { userId: user.id },
-    orderBy: { createdAt: "desc" },
-    take: 20,
-  });
+  let scans = [];
+  try {
+    scans = await prisma.scan.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+    });
+  } catch (err) {
+    console.warn("DB unavailable when loading dashboard scans, showing empty list", err);
+  }
 
   return (
     <div className="mx-auto max-w-6xl">

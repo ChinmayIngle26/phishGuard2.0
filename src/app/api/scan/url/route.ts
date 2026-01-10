@@ -47,40 +47,60 @@ export async function POST(req: Request) {
 
   const flagsJson = JSON.stringify(result.flags ?? []);
 
-  const scan = await prisma.scan.create({
-    data: {
-      userId: user?.id,
-      type: "URL",
-      url,
-      aiVerdict: result.verdict,
-      riskScore: result.riskScore,
-      explanation: result.reasons.join(" "),
-      flags: flagsJson,
-    },
-  });
+  // Try to persist the scan; if DB is down, proceed without failing the request
+  let scan;
+  try {
+    const { tryDb } = await import("@/lib/dbSafe");
+    scan = await tryDb(() =>
+      prisma.scan.create({
+        data: {
+          userId: user?.id,
+          type: "URL",
+          url,
+          aiVerdict: result.verdict,
+          riskScore: result.riskScore,
+          explanation: result.reasons.join(" "),
+          flags: flagsJson,
+        },
+      }),
+    );
+  } catch (err) {
+    console.warn("Failed to persist scan (DB unavailable)", err);
+  }
 
-  const threat = await prisma.threat.upsert({
-    where: { url },
-    update: {
-      aggregatedRiskScore: result.riskScore,
-      reportsCount: { increment: 1 },
-      confirmedPhishCount:
-        result.verdict === "phishing" ? { increment: 1 } : undefined,
-      lastSeenAt: new Date(),
-    },
-    create: {
-      url,
-      aggregatedRiskScore: result.riskScore,
-      reportsCount: 1,
-      confirmedPhishCount: result.verdict === "phishing" ? 1 : 0,
-      lastSeenAt: new Date(),
-    },
-  });
+  // Wrap DB upsert/update in try/catch; don't let DB errors break the response
+  let threat;
+  try {
+    const { tryDb } = await import("@/lib/dbSafe");
+    threat = await tryDb(() =>
+      prisma.threat.upsert({
+        where: { url },
+        update: {
+          aggregatedRiskScore: result.riskScore,
+          reportsCount: { increment: 1 },
+          confirmedPhishCount:
+            result.verdict === "phishing" ? { increment: 1 } : undefined,
+          lastSeenAt: new Date(),
+        },
+        create: {
+          url,
+          aggregatedRiskScore: result.riskScore,
+          reportsCount: 1,
+          confirmedPhishCount: result.verdict === "phishing" ? 1 : 0,
+          lastSeenAt: new Date(),
+        },
+      }),
+    );
 
-  await prisma.scan.update({
-    where: { id: scan.id },
-    data: { threatId: threat.id },
-  });
+    if (scan && threat) {
+      await tryDb(() =>
+        prisma.scan.update({ where: { id: scan.id }, data: { threatId: threat.id } }),
+      );
+    }
+  } catch (dbErr) {
+    // Log but don't fail the request
+    console.warn("Prisma DB operation failed but continuing:", dbErr);
+  }
 
   return NextResponse.json({
     scanId: scan.id,
@@ -97,5 +117,11 @@ export async function POST(req: Request) {
       lastSeenAt: threat.lastSeenAt,
     },
   });
+}
+
+// Development-only GET handler for quick route reachability checks
+export async function GET() {
+  console.log("/api/scan/url GET called (dev check)");
+  return NextResponse.json({ ok: true, route: "/api/scan/url" });
 }
 

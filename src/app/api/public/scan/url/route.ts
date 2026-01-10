@@ -42,16 +42,26 @@ export async function POST(req: Request) {
     );
   }
 
-  await prisma.scan.create({
-    data: {
-      type: "URL",
-      url,
-      aiVerdict: result.verdict,
-      riskScore: result.riskScore,
-      explanation: result.reasons.join(" "),
-      flags: JSON.stringify(result.flags ?? []),
-    },
-  });
+  // Try to persist the scan, but proceed even if DB is down
+  try {
+    await import("@/lib/dbSafe").then(({ tryDb }) =>
+      tryDb(() =>
+        prisma.scan.create({
+          data: {
+            type: "URL",
+            url,
+            aiVerdict: result.verdict,
+            riskScore: result.riskScore,
+            explanation: result.reasons.join(" "),
+            flags: JSON.stringify(result.flags ?? []),
+          },
+        }),
+      ),
+    );
+  } catch (err) {
+    // ignore persistence error in public endpoint
+    console.warn("Failed to persist public scan (DB unavailable)", err);
+  }
 
   return NextResponse.json({
     verdict: result.verdict,
