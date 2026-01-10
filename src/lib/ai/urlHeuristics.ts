@@ -80,7 +80,7 @@ export function evaluateUrlHeuristics(urlStr: string): UrlHeuristicResult {
     const suspicious = score >= 40 || flags.length > 0 && score >= 20;
 
     return { suspicious, score, reasons, flags };
-  } catch (err) {
+  } catch {
     return { suspicious: false, score: 0, reasons: ['Invalid URL'], flags: [] };
   }
 }
