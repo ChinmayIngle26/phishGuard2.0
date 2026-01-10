@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>PhishGuard — Site Blocked</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+      body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background:#fff; color:#111; padding:18px; }
+      .warning { background:#fff7f7; border:1px solid #fca5a5; padding:16px; border-radius:8px; }
+      h1 { margin:0 0 8px 0; font-size:18px; }
+      .details { margin-top:8px; font-size:13px; color:#374151; }
+      button { margin:8px 6px 0 0; padding:8px 12px; border-radius:6px; border:1px solid #d1d5db; background:#f3f4f6; cursor:pointer; }
+      .danger { background:#fecaca; border-color:#fca5a5; }
+      .primary { background:#2563eb; color:#fff; border-color:#1d4ed8; }
+      .small { font-size:12px; color:#6b7280; }
+    </style>
+  </head>
+  <body>
+    <div class="warning">
+      <h1>PhishGuard blocked this site</h1>
+      <div id="url" class="small"></div>
+      <div id="reason" class="details"></div>
+      <div style="margin-top:12px;">
+        <button id="goBack" class="danger">Go back</button>
+        <button id="proceed" class="primary">Proceed anyway</button>
+        <button id="alwaysAllow">Always allow this domain</button>
+      </div>
+    </div>
+
+    <script src="blocked.js"></script>
+  </body>
+</html>

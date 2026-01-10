@@ -1,0 +1,112 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum ScanType {
+  URL
+  EMAIL
+}
+
+enum FeedbackLabel {
+  CORRECT
+  FALSE_POSITIVE
+  FALSE_NEGATIVE
+}
+
+model User {
+  id                    String    @id @default(cuid())
+  email                 String    @unique
+  name                  String?
+  passwordHash          String?
+  image                 String?
+
+  reputationScore       Int       @default(0)
+  feedbackCount         Int       @default(0)
+  correctFeedbackCount  Int       @default(0)
+
+  accounts              Account[]
+  sessions              Session[]
+  scans                 Scan[]
+  feedbacks             Feedback[]
+
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+}
+
+model Account {
+  id                String   @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Scan {
+  id          String    @id @default(cuid())
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id])
+
+  type        ScanType
+  url         String?
+  content     String?
+
+  aiVerdict   String
+  riskScore   Int
+  explanation String
+  flags       String
+
+  createdAt   DateTime @default(now())
+
+  feedbacks   Feedback[]
+  threatId    String?
+  threat      Threat?  @relation(fields: [threatId], references: [id])
+}
+
+model Threat {
+  id                  String   @id @default(cuid())
+  url                 String   @unique
+  aggregatedRiskScore Int      @default(0)
+  reportsCount        Int      @default(0)
+  confirmedPhishCount Int      @default(0)
+  lastSeenAt          DateTime @default(now())
+
+  scans               Scan[]
+}
+
+model Feedback {
+  id        String        @id @default(cuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id])
+  scanId    String
+  scan      Scan          @relation(fields: [scanId], references: [id])
+  label     FeedbackLabel
+  comment   String?
+
+  createdAt DateTime      @default(now())
+}
+

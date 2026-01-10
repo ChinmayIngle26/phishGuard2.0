@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "PhishGuard",
+  "version": "0.2.0",
+  "description": "Scan the current page URL with PhishGuard and block phishing sites.",
+  "permissions": ["tabs", "storage", "webNavigation", "activeTab"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Scan with PhishGuard"
+  }
+}
+
